@@ -1,52 +1,38 @@
 import { supabase } from "./config.js";
 import { getCurrentStudent } from "./student.js";
-
-// تسجيل حضور الطالب في المحاضرة
-export async function registerAttendance(lectureId, latitude, longitude) {
-  try {
-    const student = getCurrentStudent();
-
-    if (!student || !student.id) {
-      throw new Error("يجب تسجيل دخول الطالب أولاً.");
-    }
-
-    if (!lectureId) {
-      throw new Error("لم يتم تحديد المحاضرة.");
-    }
-
-    if (
-      typeof latitude !== "number" ||
-      typeof longitude !== "number" ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      throw new Error("يجب السماح بالوصول إلى موقعك لتسجيل الحضور.");
-    }
-
-    const { data, error } = await supabase.rpc(
-      "register_student_attendance",
-      {
-        p_lecture_id: lectureId,
-        p_latitude: latitude,
-        p_longitude: longitude
-      }
-    );
-
-    if (error) throw error;
-
-    return {
-      success: true,
-      data
-    };
-
-  } catch (error) {
-    console.error("Attendance error:", error);
-
-    return {
-      success: false,
-      message: error.message || "حدث خطأ أثناء تسجيل الحضور."
-    };
+export async function registerAttendance(lectureId, latitude, longitude, sessionToken, accuracy) {
+  const student = getCurrentStudent();
+  if (!student || !student.id) {
+    throw new Error("يجب تسجيل دخول الطالب أولاً");
   }
+  if (!lectureId) {
+    throw new Error("لم يتم تحديد المحاضرة");
+  }
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+     !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    throw new Error("يجب السماح بالوصول إلى موقعك لتسجيل الحضور");
+  }
+
+  const { data, error } = await supabase.rpc(
+    "register_student_attendance",
+    {
+      p_session_token: sessionToken,
+      p_lecture_id: lectureId,
+      p_latitude: latitude,
+      p_longitude: longitude,
+      p_accuracy: accuracy
+    }
+  );
+
+  if (error) throw error;
+  return {
+    success: true,
+    data
+  };
 }
 
 // الحصول على موقع الطالب
