@@ -61,7 +61,7 @@ export async function loginAdmin(username, password) {
     }
 
     if (!email) {
-      throw new Error("اسم المستخدم أو كلمة المرور غير صحيحة");
+
     }
 
     const { error: signInError } = await supabase.auth.signInWithPassword({
