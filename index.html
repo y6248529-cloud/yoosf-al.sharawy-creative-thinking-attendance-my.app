@@ -189,6 +189,8 @@ footer {
 تحت إشراف د. السيد حراز
 </p>
 
+<div id="loginSection">
+
 <!-- شاشة اختيار الحساب -->
 <div id="accountScreen">
 
@@ -217,7 +219,7 @@ footer {
 سجل الدخول إلى حسابك للوصول إلى نظام الحضور
 </p>
 
-<form id="studentLogin">
+<form id="loginForm">
 
 <div class="input-group">
 
@@ -253,7 +255,7 @@ required
 تسجيل الدخول
 </button>
 
-<p class="message" id="studentMessage"></p>
+<p class="message" id="loginMessage"></p>
 
 </form>
 
@@ -318,6 +320,18 @@ onclick="showScreen('accountScreen')">
 
 </div>
 
+</div>
+
+<!-- بعد تسجيل دخول الطالب -->
+<div id="app" style="display:none">
+<h2>أهلاً <span id="studentName"></span></h2>
+<p class="subtitle">
+كود الطالب: <span id="studentCodeDisplay"></span><br>
+الرقم القومي: <span id="studentNationalId"></span>
+</p>
+<button type="button" id="logoutButton">تسجيل الخروج</button>
+</div>
+
 </section>
 
 <footer>
@@ -328,153 +342,7 @@ onclick="showScreen('accountScreen')">
 
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-
-<script>
-
-// ============ إعدادات Supabase ============
-// من Supabase: Project Settings > API
-// انسخ Project URL و anon public key وحطهم هنا
-const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
-const SUPABASE_ANON_KEY = "PASTE_YOUR_ANON_KEY_HERE";
-
-// الصفحات اللي هيتحول لها بعد النجاح (سيبها فاضية "" لو لسه مش جاهزة)
-const ADMIN_PAGE = "";    // مثال: "admin.html"
-const STUDENT_PAGE = "";  // مثال: "student.html"
-
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// ============ أدوات مساعدة ============
-
-function showMessage(el, text, ok) {
-  el.textContent = text;
-  el.classList.toggle("success", !!ok);
-  el.style.display = "block";
-}
-
-// التنقل بين الشاشات
-function showScreen(screenId) {
-  ["accountScreen", "studentScreen", "adminScreen"].forEach(function (id) {
-    document.getElementById(id).classList.add("hidden");
-  });
-  document.getElementById(screenId).classList.remove("hidden");
-}
-
-// ============ تسجيل دخول الطالب ============
-
-document.getElementById("studentLogin").addEventListener("submit", async function (event) {
-  event.preventDefault();
-
-  const nationalId = document.getElementById("nationalId").value.trim();
-  const studentCode = document.getElementById("studentCode").value.trim();
-  const message = document.getElementById("studentMessage");
-  const btn = document.getElementById("studentBtn");
-
-  if (!/^\d{14}$/.test(nationalId)) {
-    showMessage(message, "من فضلك أدخل رقماً قومياً صحيحاً مكوناً من 14 رقماً");
-    return;
-  }
-
-  if (!studentCode) {
-    showMessage(message, "من فضلك أدخل كود الطالب");
-    return;
-  }
-
-  btn.disabled = true;
-  showMessage(message, "جاري التحقق...");
-
-  try {
-    const { data, error } = await sb.rpc("student_login", {
-      p_national_id: nationalId,
-      p_student_code: studentCode
-    });
-
-    if (error) {
-      console.error("student login error:", error);
-      showMessage(message, "حدث خطأ أثناء تسجيل الدخول، حاول مرة أخرى");
-      return;
-    }
-
-    if (!data || data.length === 0) {
-      showMessage(message, "الرقم القومي أو كود الطالب غير صحيح");
-      return;
-    }
-
-    sessionStorage.setItem("student", JSON.stringify(data[0]));
-    showMessage(message, "تم تسجيل الدخول بنجاح", true);
-
-    if (STUDENT_PAGE) {
-      window.location.href = STUDENT_PAGE;
-    }
-  } catch (err) {
-    console.error(err);
-    showMessage(message, "تعذر الاتصال بالسيرفر، تأكد من الإنترنت");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// ============ تسجيل دخول الأدمن ============
-
-document.getElementById("adminLogin").addEventListener("submit", async function (event) {
-  event.preventDefault();
-
-  const username = document.getElementById("adminUsername").value.trim();
-  const password = document.getElementById("adminPassword").value;
-  const message = document.getElementById("adminMessage");
-  const btn = document.getElementById("adminBtn");
-
-  if (!username || !password) {
-    showMessage(message, "من فضلك أدخل اسم المستخدم وكلمة المرور");
-    return;
-  }
-
-  btn.disabled = true;
-  showMessage(message, "جاري التحقق...");
-
-  try {
-    // 1) نجيب الإيميل المربوط باسم المستخدم
-    const { data: email, error: emailError } = await sb.rpc("get_admin_email", {
-      p_username: username
-    });
-
-    if (emailError) {
-      console.error("get_admin_email error:", emailError);
-      showMessage(message, "حدث خطأ أثناء تسجيل الدخول، حاول مرة أخرى");
-      return;
-    }
-
-    if (!email) {
-      showMessage(message, "اسم المستخدم أو كلمة المرور غير صحيحة");
-      return;
-    }
-
-    // 2) نسجل الدخول بالإيميل وكلمة المرور
-    const { error: signInError } = await sb.auth.signInWithPassword({
-      email: email,
-      password: password
-    });
-
-    if (signInError) {
-      console.error("signIn error:", signInError);
-      showMessage(message, "اسم المستخدم أو كلمة المرور غير صحيحة");
-      return;
-    }
-
-    showMessage(message, "تم تسجيل الدخول بنجاح", true);
-
-    if (ADMIN_PAGE) {
-      window.location.href = ADMIN_PAGE;
-    }
-  } catch (err) {
-    console.error(err);
-    showMessage(message, "تعذر الاتصال بالسيرفر، تأكد من الإنترنت");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-</script>
+<script type="module" src="app.js"></script>
 
 </body>
-</html>
+</html>س

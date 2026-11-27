@@ -1,150 +1,146 @@
-import { supabase } from "./config.js";
-import { loginStudent } from "./auth.js";
+import { loginStudent, loginAdmin } from "./auth.js";
 import {
   setCurrentStudent,
   getCurrentStudent,
   clearCurrentStudent
 } from "./student.js";
 
+// الصفحة اللي يروحلها الأدمن بعد الدخول (لازم تكون موجودة وفيها admin.js)
+const ADMIN_PAGE = "admin.html";
+
 // عناصر الصفحة
 const loginForm = document.getElementById("loginForm");
+const adminForm = document.getElementById("adminLogin");
 const app = document.getElementById("app");
 const loginSection = document.getElementById("loginSection");
 const loginMessage = document.getElementById("loginMessage");
+const adminMessage = document.getElementById("adminMessage");
 const logoutButton = document.getElementById("logoutButton");
 
-// عرض رسالة
+// التنقل بين الشاشات (لازم تتحط على window لأن الأزرار بتناديها من HTML)
+function showScreen(screenId) {
+  ["accountScreen", "studentScreen", "adminScreen"].forEach((id) => {
+    document.getElementById(id)?.classList.add("hidden");
+  });
+  document.getElementById(screenId)?.classList.remove("hidden");
+}
+window.showScreen = showScreen;
+
 function showMessage(element, message, type = "error") {
   if (!element) return;
-
   element.textContent = message;
   element.className = `message ${type}`;
   element.style.display = "block";
 }
 
-// إخفاء رسالة
 function hideMessage(element) {
   if (!element) return;
-
   element.textContent = "";
   element.style.display = "none";
 }
 
-// إظهار شاشة تسجيل الدخول
 function showLogin() {
   if (loginSection) loginSection.style.display = "block";
   if (app) app.style.display = "none";
 }
 
-// إظهار التطبيق
 function showApp() {
   if (loginSection) loginSection.style.display = "none";
   if (app) app.style.display = "block";
 }
 
-// تحديث بيانات الطالب
 function renderStudent(student) {
-  const studentName = document.getElementById("studentName");
-  const studentCode = document.getElementById("studentCodeDisplay");
-  const studentNationalId = document.getElementById("studentNationalId");
+  const name = document.getElementById("studentName");
+  const code = document.getElementById("studentCodeDisplay");
+  const nid = document.getElementById("studentNationalId");
 
-  if (studentName) {
-    studentName.textContent = student.full_name || student.name || "";
-  }
-
-  if (studentCode) {
-    studentCode.textContent = student.student_code || "";
-  }
-
-  if (studentNationalId) {
-    studentNationalId.textContent =
-      student.national_id || "";
-  }
+  if (name) name.textContent = student.full_name || student.name || "";
+  if (code) code.textContent = student.student_code || "";
+  if (nid) nid.textContent = student.national_id || "";
 }
 
-// تسجيل الدخول
+// تسجيل دخول الطالب
 async function handleLogin(event) {
   event.preventDefault();
-
   hideMessage(loginMessage);
 
-  const nationalId =
-    document.getElementById("nationalId")?.value.trim();
-
-  const studentCode =
-    document.getElementById("studentCode")?.value.trim();
+  const nationalId = document.getElementById("nationalId")?.value.trim();
+  const studentCode = document.getElementById("studentCode")?.value.trim();
 
   if (!nationalId || !studentCode) {
-    showMessage(
-      loginMessage,
-      "من فضلك أدخل الرقم القومي وكود الطالب"
-    );
+    showMessage(loginMessage, "من فضلك أدخل الرقم القومي وكود الطالب");
     return;
   }
 
   if (!/^\d{14}$/.test(nationalId)) {
-    showMessage(
-      loginMessage,
-      "الرقم القومي يجب أن يتكون من 14 رقمًا"
-    );
+    showMessage(loginMessage, "الرقم القومي يجب أن يتكون من 14 رقمًا");
     return;
   }
 
-  const submitButton = loginForm?.querySelector(
-    'button[type="submit"]'
-  );
-
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.textContent = "جاري تسجيل الدخول...";
-  }
+  const btn = loginForm.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = "جاري تسجيل الدخول...";
 
   try {
-    const result = await loginStudent(
-      nationalId,
-      studentCode
-    );
+    const result = await loginStudent(nationalId, studentCode);
 
-    if (!result || !result.success || !result.student) {
-      showMessage(
-        loginMessage,
-        result?.message || "بيانات تسجيل الدخول غير صحيحة"
-      );
+    if (!result.success || !result.student) {
+      showMessage(loginMessage, result.message || "بيانات تسجيل الدخول غير صحيحة");
       return;
     }
 
     setCurrentStudent(result.student);
-
     renderStudent(result.student);
     showApp();
 
   } catch (error) {
     console.error("Login error:", error);
-
-    showMessage(
-      loginMessage,
-      "حدث خطأ أثناء تسجيل الدخول. حاول مرة أخرى."
-    );
-
+    showMessage(loginMessage, "حدث خطأ أثناء تسجيل الدخول. حاول مرة أخرى.");
   } finally {
-    if (submitButton) {
-      submitButton.disabled = false;
-      submitButton.textContent = "تسجيل الدخول";
-    }
+    btn.disabled = false;
+    btn.textContent = "تسجيل الدخول";
   }
 }
 
-// تسجيل الخروج
+// تسجيل دخول الأدمن
+async function handleAdminLogin(event) {
+  event.preventDefault();
+  hideMessage(adminMessage);
+
+  const username = document.getElementById("adminUsername").value;
+  const password = document.getElementById("adminPassword").value;
+
+  const btn = adminForm.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = "جاري التحقق...";
+
+  try {
+    const result = await loginAdmin(username, password);
+
+    if (!result.success) {
+      showMessage(adminMessage, result.message);
+      return;
+    }
+
+    showMessage(adminMessage, "تم تسجيل الدخول بنجاح", "success");
+    window.location.href = ADMIN_PAGE;
+
+  } catch (error) {
+    console.error(error);
+    showMessage(adminMessage, "حدث خطأ أثناء تسجيل الدخول. حاول مرة أخرى.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "دخول الأدمن";
+  }
+}
+
 function handleLogout() {
   clearCurrentStudent();
   showLogin();
-
-  if (loginForm) {
-    loginForm.reset();
-  }
+  showScreen("accountScreen");
+  loginForm?.reset();
 }
 
-// التأكد من وجود جلسة طالب
 function checkStudentSession() {
   const student = getCurrentStudent();
 
@@ -156,18 +152,8 @@ function checkStudentSession() {
   }
 }
 
-// ربط الأحداث
-if (loginForm) {
-  loginForm.addEventListener("submit", handleLogin);
-}
+loginForm?.addEventListener("submit", handleLogin);
+adminForm?.addEventListener("submit", handleAdminLogin);
+logoutButton?.addEventListener("click", handleLogout);
 
-if (logoutButton) {
-  logoutButton.addEventListener("click", handleLogout);
-}
-
-// تشغيل التطبيق
-document.addEventListener("DOMContentLoaded", () => {
-  checkStudentSession();
-});
-
-console.log("Application initialized");
+document.addEventListener("DOMContentLoaded", checkStudentSession);
