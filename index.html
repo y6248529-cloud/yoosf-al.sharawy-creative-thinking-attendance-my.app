@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#073b3b">
+
+<title>تفكير ابتكاري | د. السيد حراز</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top right, #155858, transparent 45%),
+    linear-gradient(135deg, #061f25, #073b3b, #092d32);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  color: white;
+}
+
+.container {
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+.card {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(218,175,91,0.4);
+  border-radius: 22px;
+  padding: 35px 25px;
+  box-shadow: 0 15px 45px rgba(0,0,0,0.3);
+  backdrop-filter: blur(12px);
+}
+
+.logo {
+  width: 75px;
+  height: 75px;
+  object-fit: contain;
+  margin: 0 auto 15px;
+  display: block;
+}
+
+h1 {
+  color: #e4bd70;
+  font-size: 29px;
+  margin-bottom: 10px;
+}
+
+.doctor {
+  color: #e2d7b9;
+  font-size: 15px;
+  margin-bottom: 30px;
+}
+
+h2 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: #c1d1cf;
+  font-size: 14px;
+  margin-bottom: 25px;
+  line-height: 1.8;
+}
+
+.input-group {
+  text-align: right;
+  margin-bottom: 18px;
+}
+
+label {
+  display: block;
+  margin-bottom: 9px;
+  color: #e4bd70;
+  font-size: 14px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 11px;
+  background: rgba(255,255,255,0.08);
+  color: white;
+  outline: none;
+  font-size: 16px;
+  direction: rtl;
+}
+
+input:focus {
+  border-color: #e4bd70;
+  box-shadow: 0 0 0 2px rgba(228,189,112,0.12);
+}
+
+input::placeholder {
+  color: #aabbb8;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #d4a84e, #f0d28e);
+  color: #102f30;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(212,168,78,0.25);
+}
+
+.back-btn {
+  background: transparent;
+  border: 1px solid #d4a84e;
+  color: #e4bd70;
+  margin-top: 12px;
+}
+
+.message {
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #ffd28a;
+  display: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+footer {
+  margin-top: 22px;
+  color: #9db4b1;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+@media(max-width:400px) {
+  .card {
+    padding: 28px 18px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+<section class="card">
+
+<img src="logo.png" alt="شعار المعهد" class="logo">
+
+<h1>تفكير ابتكاري</h1>
+
+<p class="doctor">
+تحت إشراف د. السيد حراز
+</p>
+
+<!-- شاشة اختيار الحساب -->
+<div id="accountScreen">
+
+<h2>اختر حسابك</h2>
+
+<p class="subtitle">
+من فضلك اختر نوع الحساب للمتابعة
+</p>
+
+<button type="button" onclick="showScreen('studentScreen')">
+حساب الطالب
+</button>
+
+<button type="button" onclick="showScreen('adminScreen')">
+حساب الأدمن
+</button>
+
+</div>
+
+<!-- شاشة الطالب -->
+<div id="studentScreen" class="hidden">
+
+<h2>مرحباً بك أيها الطالب</h2>
+
+<p class="subtitle">
+سجل الدخول إلى حسابك للوصول إلى نظام الحضور
+</p>
+
+<form id="studentLogin">
+
+<div class="input-group">
+
+<label for="nationalId">الرقم القومي</label>
+
+<input
+type="text"
+id="nationalId"
+placeholder="أدخل الرقم القومي"
+inputmode="numeric"
+maxlength="14"
+autocomplete="off"
+required
+>
+
+</div>
+
+<div class="input-group">
+
+<label for="studentCode">كود الطالب</label>
+
+<input
+type="text"
+id="studentCode"
+placeholder="أدخل كود الطالب"
+autocomplete="off"
+required
+>
+
+</div>
+
+<button type="submit">
+تسجيل الدخول
+</button>
+
+<p class="message" id="studentMessage"></p>
+
+</form>
+
+<button class="back-btn" type="button"
+onclick="showScreen('accountScreen')">
+العودة لاختيار الحساب
+</button>
+
+</div>
+
+<!-- شاشة الأدمن -->
+<div id="adminScreen" class="hidden">
+
+<h2>مرحباً بك أيها الدكتور</h2>
+
+<p class="subtitle">
+سجل الدخول إلى لوحة تحكم الأدمن
+</p>
+
+<form id="adminLogin">
+
+<div class="input-group">
+
+<label for="adminUsername">اسم المستخدم</label>
+
+<input
+type="text"
+id="adminUsername"
+placeholder="أدخل اسم المستخدم"
+autocomplete="username"
+required
+>
+
+</div>
+
+<div class="input-group">
+
+<label for="adminPassword">كلمة المرور</label>
+
+<input
+type="password"
+id="adminPassword"
+placeholder="أدخل كلمة المرور"
+autocomplete="current-password"
+required
+>
+
+</div>
+
+<button type="submit">
+دخول الأدمن
+</button>
+
+<p class="message" id="adminMessage"></p>
+
+</form>
+
+<button class="back-btn" type="button"
+onclick="showScreen('accountScreen')">
+العودة لاختيار الحساب
+</button>
+
+</div>
+
+</section>
+
+<footer>
+جميع الحقوق محفوظة © تفكير ابتكاري
+<br>
+نظام إدارة الحضور
+</footer>
+
+</main>
+
+<script>
+
+// التنقل بين الشاشات
+
+function showScreen(screenId) {
+
+const screens = [
+"accountScreen",
+"studentScreen",
+"adminScreen"
+];
+
+screens.forEach(id => {
+document.getElementById(id).classList.add("hidden");
+});
+
+document.getElementById(screenId).classList.remove("hidden");
+
+}
+
+// تسجيل دخول الطالب
+
+const studentForm = document.getElementById("studentLogin");
+
+studentForm.addEventListener("submit", function(event) {
+
+event.preventDefault();
+
+const nationalId =
+document.getElementById("nationalId").value.trim();
+
+const studentCode =
+document.getElementById("studentCode").value.trim();
+
+const message =
+document.getElementById("studentMessage");
+
+message.style.display = "block";
+
+if (!/^\d{14}$/.test(nationalId)) {
+
+message.textContent =
+"من فضلك أدخل رقماً قومياً صحيحاً مكوناً من 14 رقماً";
+
+return;
+
+}
+
+if (!studentCode) {
+
+message.textContent =
+"من فضلك أدخل كود الطالب";
+
+return;
+
+}
+
+message.textContent =
+"تم استلام البيانات. سيتم تفعيل التحقق من حساب الطالب عند ربط Supabase.";
+
+});
+
+// تسجيل دخول الأدمن
+
+const adminForm = document.getElementById("adminLogin");
+
+adminForm.addEventListener("submit", function(event) {
+
+event.preventDefault();
+
+const username =
+document.getElementById("adminUsername").value.trim();
+
+const password =
+document.getElementById("adminPassword").value.trim();
+
+const message =
+document.getElementById("adminMessage");
+
+message.style.display = "block";
+
+if (!username || !password) {
+
+message.textContent =
+"من فضلك أدخل اسم المستخدم وكلمة المرور";
+
+return;
+
+}
+
+message.textContent =
+"تم استلام البيانات. سيتم تفعيل التحقق من حساب الأدمن عند ربط Supabase.";
+
+});
+
+</script>
+
+</body>
+</html>
