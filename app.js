@@ -1,12 +1,10 @@
 import { loginStudent, loginAdmin } from "./auth.js";
+import { initializeAdmin } from "./admin.js";
 import {
   setCurrentStudent,
   getCurrentStudent,
   clearCurrentStudent
 } from "./student.js";
-
-// الصفحة اللي يروحلها الأدمن بعد الدخول (لازم تكون موجودة وفيها admin.js)
-const ADMIN_PAGE = "admin.html";
 
 // عناصر الصفحة
 const loginForm = document.getElementById("loginForm");
@@ -122,8 +120,12 @@ async function handleAdminLogin(event) {
       return;
     }
 
-    showMessage(adminMessage, "تم تسجيل الدخول بنجاح", "success");
-    window.location.href = ADMIN_PAGE;
+    // بدل التحويل لصفحة admin.html (مش موجودة)،
+    // نعرض شاشة الأدمن اللي جوه index.html ونحمّل بياناتها
+    hideMessage(adminMessage);
+    showApp();
+    showScreen("adminScreen");
+    await initializeAdmin();
 
   } catch (error) {
     console.error(error);
