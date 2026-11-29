@@ -1,5 +1,5 @@
 import { loginStudent, loginAdmin } from "./auth.js";
-import { initializeAdmin } from "./admin.js";
+import { initializeAdmin, adminLogout } from "./admin.js";
 import {
   setCurrentStudent,
   getCurrentStudent,
@@ -14,6 +14,7 @@ const loginSection = document.getElementById("loginSection");
 const loginMessage = document.getElementById("loginMessage");
 const adminMessage = document.getElementById("adminMessage");
 const logoutButton = document.getElementById("logoutButton");
+const adminLogoutButton = document.getElementById("adminLogoutButton");
 
 // التنقل بين الشاشات (لازم تتحط على window لأن الأزرار بتناديها من HTML)
 function showScreen(screenId) {
@@ -120,12 +121,20 @@ async function handleAdminLogin(event) {
       return;
     }
 
-    // بدل التحويل لصفحة admin.html (مش موجودة)،
-    // نعرض شاشة الأدمن اللي جوه index.html ونحمّل بياناتها
+    // نخفي شاشات الدخول ونعرض لوحة الأدمن اللي جوه index.html
     hideMessage(adminMessage);
-    showApp();
-    showScreen("adminScreen");
-    await initializeAdmin();
+    if (loginSection) loginSection.style.display = "none";
+    if (app) app.style.display = "none";
+    document.querySelector(".container")?.classList.add("wide");
+
+    const opened = await initializeAdmin();
+
+    if (!opened) {
+      // لو اللوحة معرفتش تفتح نرجّع شاشة الدخول مع رسالة
+      if (loginSection) loginSection.style.display = "block";
+      document.querySelector(".container")?.classList.remove("wide");
+      showMessage(adminMessage, "تعذر فتح لوحة الأدمن، راجع الصلاحيات.");
+    }
 
   } catch (error) {
     console.error(error);
@@ -157,5 +166,6 @@ function checkStudentSession() {
 loginForm?.addEventListener("submit", handleLogin);
 adminForm?.addEventListener("submit", handleAdminLogin);
 logoutButton?.addEventListener("click", handleLogout);
+adminLogoutButton?.addEventListener("click", adminLogout);
 
 document.addEventListener("DOMContentLoaded", checkStudentSession);

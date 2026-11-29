@@ -18,7 +18,7 @@ let currentAdmin = null;
 const elements = {
   name: document.getElementById("adminName"),
   dashboard: document.getElementById("adminDashboard"),
-  message: document.getElementById("adminMessage"),
+  message: document.getElementById("adminDashMessage"),
   students: document.getElementById("studentsTable"),
   lectures: document.getElementById("lecturesList")
 };
@@ -327,7 +327,7 @@ export async function addLecture(lectureData) {
 }
 
 // ======================================
-// تشغيل لوحة الإدارة
+// تشغيل لوحة الإدارة (بيناديها app.js بعد تسجيل الدخول)
 // ======================================
 
 export async function initializeAdmin() {
@@ -370,15 +370,5 @@ export async function adminLogout() {
   window.location.reload();
   return true;
 }
-
-// ======================================
-// بدء تشغيل الملف
-// ======================================
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (document.getElementById("adminDashboard")) {
-    initializeAdmin();
-  }
-});
 
 console.log("Admin module initialized");
