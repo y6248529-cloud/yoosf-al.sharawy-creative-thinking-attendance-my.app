@@ -399,6 +399,23 @@ th {
   padding: 11px 14px;
 }
 
+/* ===== لوحة الطالب ===== */
+.lecture-box {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(218,175,91,0.35);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+  line-height: 1.9;
+  font-size: 15px;
+  color: #e2d7b9;
+}
+
+.lecture-box strong {
+  color: #e4bd70;
+  font-size: 17px;
+}
+
 footer {
   margin-top: 22px;
   color: #9db4b1;
@@ -573,6 +590,13 @@ onclick="showScreen('accountScreen')">
 كود الطالب: <span id="studentCodeDisplay"></span><br>
 الرقم القومي: <span id="studentNationalId"></span>
 </p>
+
+<h3>المحاضرة المفتوحة الآن</h3>
+<div class="lecture-box" id="lectureInfo">جاري التحميل...</div>
+
+<button type="button" id="attendBtn" class="hidden">سجّل حضورك</button>
+<p class="message" id="attendMessage"></p>
+
 <button type="button" id="logoutButton">تسجيل الخروج</button>
 </div>
 
@@ -664,6 +688,7 @@ placeholder="بحث بالاسم أو الكود أو الرقم القومي" a
 </main>
 
 <script type="module" src="app.js"></script>
+<script type="module" src="student-ui.js"></script>
 
 </body>
 </html>
