@@ -1,114 +1,180 @@
-import {
-  getCurrentStudent,
-  getOpenLecture,
-  hasStudentAttended,
-  registerStudentAttendance
-} from "./student.js";
 
-const appBox = document.getElementById("app");
-const lectureInfo = document.getElementById("lectureInfo");
-const attendBtn = document.getElementById("attendBtn");
-const attendMessage = document.getElementById("attendMessage");
+// بيانات الطالب الحالي
+let currentStudent = null;
 
-let currentLectureId = null;
-let timer = null;
-
-function showMessage(text, type) {
-  attendMessage.textContent = text;
-  attendMessage.dataset.type = type || "";
-  attendMessage.style.display = text ? "block" : "none";
+// حفظ بيانات الطالب بعد تسجيل الدخول
+export function setCurrentStudent(student) {
+  if (!student || !student.id) {
+    throw new Error("بيانات الطالب غير صحيحة");
+  }
+  currentStudent = student;
+  return currentStudent;
 }
 
-function formatTime(iso) {
-  return new Date(iso).toLocaleTimeString("ar-EG", {
-    hour: "2-digit",
-    minute: "2-digit"
+export function getCurrentStudent() {
+  return currentStudent;
+}
+
+export function getStudentName() {
+  return currentStudent?.full_name || "";
+}
+
+export function clearCurrentStudent() {
+  currentStudent = null;
+}
+
+// الحصول على الموقع الجغرافي
+export function getStudentLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("جهازك لا يدعم تحديد الموقع"));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy
+        });
+      },
+      () => {
+        reject(new Error("يجب السماح بالوصول إلى موقعك لتسجيل الحضور"));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
   });
 }
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString("ar-EG", {
-    weekday: "long",
-    day: "numeric",
-    month: "long"
-  });
-}
+// جلب المحاضرة المفتوحة الآن (حسب وقت البداية والنهاية)
+export async function getOpenLecture() {
+  try {
+    const nowIso = new Date().toISOString();
 
-async function refreshLecture() {
-  if (!getCurrentStudent()) {
-    lectureInfo.textContent = "تعذر تحديد حسابك، سجّل الخروج وادخل مرة أخرى";
-    attendBtn.classList.add("hidden");
-    return;
-  }
+    const { data, error } = await supabase
+      .from("lectures")
+      .select("id, title, semester, lecture_number, notes, opens_at, closes_at")
+      .lte("opens_at", nowIso)
+      .gte("closes_at", nowIso)
+      .order("opens_at", { ascending: true })
+      .limit(1);
 
-  const result = await getOpenLecture();
+    if (error) throw error;
 
-  if (!result.success) {
-    lectureInfo.textContent = result.message;
-    attendBtn.classList.add("hidden");
-    return;
-  }
+    const lecture = data && data.length ? data[0] : null;
 
-  if (!result.lecture) {
-    currentLectureId = null;
-    lectureInfo.textContent = "لا توجد محاضرة مفتوحة الآن";
-    attendBtn.classList.add("hidden");
-    return;
-  }
-
-  const lec = result.lecture;
-  currentLectureId = lec.id;
-
-  const number = lec.lecture_number ? "المحاضرة " + lec.lecture_number + " - " : "";
-  lectureInfo.innerHTML =
-    "<strong>" + number + lec.title + "</strong><br>" +
-    "الفصل الدراسي " + lec.semester + "<br>" +
-    formatDate(lec.opens_at) + "<br>" +
-    "من " + formatTime(lec.opens_at) + " إلى " + formatTime(lec.closes_at);
-
-  const attended = await hasStudentAttended(lec.id);
-
-  if (attended) {
-    attendBtn.classList.add("hidden");
-    showMessage("تم تسجيل حضورك في هذه المحاضرة", "success");
-  } else {
-    attendBtn.classList.remove("hidden");
-    attendBtn.disabled = false;
-    showMessage("", "");
+    return {
+      success: true,
+      lecture,
+      message: lecture ? "" : "لا توجد محاضرة مفتوحة الآن"
+    };
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      lecture: null,
+      message: "تعذر تحميل المحاضرة المفتوحة"
+    };
   }
 }
 
-attendBtn.addEventListener("click", async () => {
-  if (!currentLectureId) return;
+// هل الطالب سجّل حضوره في المحاضرة دي قبل كده؟
+export async function hasStudentAttended(lectureId) {
+  try {
+    if (!currentStudent || !lectureId) return false;
 
-  attendBtn.disabled = true;
-  showMessage("جاري تسجيل الحضور...", "");
+    const { data, error } = await supabase
+      .from("attendance")
+      .select("id, status")
+      .eq("student_id", currentStudent.id)
+      .eq("lecture_id", lectureId)
+      .limit(1);
 
-  const result = await registerStudentAttendance(currentLectureId);
-
-  if (result.success) {
-    attendBtn.classList.add("hidden");
-    showMessage(result.message, "success");
-  } else {
-    attendBtn.disabled = false;
-    showMessage(result.message, "");
+    if (error) throw error;
+    return !!(data && data.length);
+  } catch (error) {
+    console.error(error);
+    return false;
   }
-});
-
-function start() {
-  refreshLecture();
-  if (!timer) timer = setInterval(refreshLecture, 30000);
 }
 
-function stop() {
-  if (timer) clearInterval(timer);
-  timer = null;
-  currentLectureId = null;
-  showMessage("", "");
+// تسجيل حضور الطالب
+export async function registerStudentAttendance(lectureId) {
+  try {
+    if (!currentStudent) throw new Error("يجب تسجيل الدخول أولاً");
+    if (!lectureId) throw new Error("لم يتم تحديد المحاضرة");
+
+    const location = await getStudentLocation();
+
+    const { data, error } = await supabase.rpc("register_student_attendance", {
+      p_student_id: currentStudent.id,
+      p_lecture_id: lectureId,
+      p_latitude: location.latitude,
+      p_longitude: location.longitude,
+      p_accuracy: location.accuracy
+    });
+
+    if (error) {
+      console.error(error);
+      throw new Error("تعذر تسجيل الحضور حالياً");
+    }
+
+    if (!data || data.success !== true) {
+      throw new Error(data?.message || "لم يتم تسجيل الحضور");
+    }
+
+    return { success: true, message: "تم تسجيل حضورك بنجاح" };
+  } catch (error) {
+    return { success: false, message: error.message };
+  }
 }
 
-// نشتغل أول ما لوحة الطالب تظهر، ونوقف لما تختفي
-new MutationObserver(() => {
-  if (appBox.style.display !== "none") start();
-  else stop();
-}).observe(appBox, { attributes: true, attributeFilter: ["style"] });
+// جلب إشعارات الطالب
+export async function getStudentNotifications() {
+  try {
+    if (!currentStudent) throw new Error("يجب تسجيل الدخول أولاً");
+
+    const { data, error } = await supabase.rpc("get_student_notifications", {
+      p_student_id: currentStudent.id
+    });
+
+    if (error) throw error;
+
+    const list = data || [];
+    return {
+      success: true,
+      notifications: list,
+      unreadCount: list.filter((item) => !item.is_read).length
+    };
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      notifications: [],
+      unreadCount: 0,
+      message: "تعذر تحميل الإشعارات"
+    };
+  }
+}
+
+// تحديد الإشعار كمقروء
+export async function markNotificationAsRead(notificationId) {
+  try {
+    if (!currentStudent || !notificationId) {
+      throw new Error("بيانات الإشعار غير صحيحة");
+    }
+
+    const { data, error } = await supabase.rpc("mark_student_notification_read", {
+      p_notification_id: notificationId,
+      p_student_id: currentStudent.id
+    });
+
+    if (error) throw error;
+    return { success: true, data };
+  } catch (error) {
+    console.error(error);
+    return { success: false, message: "تعذر تحديث الإشعار" };
+  }
+}
+
